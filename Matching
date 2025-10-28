@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play with Yasin - Memory Match Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes thanksFade {
+            0% { opacity: 0; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 152, 219, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0); }
+        }
+        
+        /* General Styles and Variables */
+        :root {
+            --primary-color: #f39c12; /* Bright Orange/Gold for Headings */
+            --secondary-color: #2c3e50; /* Dark Blue/Charcoal */
+            --accent-color: #e74c3c; /* Red for Card Back */
+            --matched-color: #2ecc71; /* Green */
+            --q-mark-color: #3498db; /* New Blue for Question Mark */
+            --text-light: #ecf0f1;
+            --text-dark: #333;
+            --box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Center vertically and horizontally */
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .screen {
+            max-width: 650px;
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(145deg, #34495e, #2c3e50);
+            border-radius: 15px;
+            box-shadow: var(--box-shadow);
+            text-align: center;
+        }
+
+        /* --- Main Menu Styles --- */
+        #main-menu {
+            display: flex; 
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        #main-menu h1 {
+            font-size: clamp(2.5rem, 10vw, 4rem);
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-weight: 900;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        #main-menu button {
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 6px #c0392b; 
+        }
+
+        #main-menu button:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px #c0392b;
+        }
+
+        /* --- Game Screen Styles --- */
+        #game-screen {
+            display: none; /* Starts hidden, shown by JS */
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+        
+        /* --- Navigation and Controls --- */
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .controls button, #reset-button {
+            padding: 10px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #3498db;
+            color: var(--text-light);
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px #2980b9; 
+        }
+
+        /* --- Game Grid Layout --- */
+        #game-grid {
+            display: grid;
+            gap: 5px; 
+            padding: 5px;
+            margin: 15px 0;
+        }
+        
+        /* Card Styles */
+        .card {
+            position: relative;
+            width: 100%;
+            padding-bottom: 100%; 
+            cursor: pointer;
+            transform-style: preserve-3d; 
+            transition: transform 0.6s, opacity 0.3s;
+        }
+
+        .card-inner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            transform: rotateY(0deg); 
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; 
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px; 
+            font-weight: 700;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Card Back (Updated Q mark design) */
+        .card-back {
+            background-color: var(--accent-color);
+            color: var(--q-mark-color); 
+            font-size: 36px; 
+            font-weight: 900;
+            transform: rotateY(0deg);
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Card Front */
+        .card-front {
+            background-color: var(--text-light);
+            color: var(--secondary-color);
+            transform: rotateY(180deg);
+        }
+
+        /* Flip */
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* --- Game Over Message --- */
+        .game-over-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(44, 62, 80, 0.95);
+            display: none; 
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 10;
+        }
+        
+        .game-over-message.active {
+            display: flex;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .thanks-text {
+            color: #f1c40f; 
+            font-size: clamp(2rem, 8vw, 3.5rem); 
+            font-weight: bold;
+            text-shadow: 0 4px 10px rgba(243, 156, 18, 0.5);
+            animation: thanksFade 2s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="screen" id="main-menu">
+        <h1>Play with Yasin</h1>
+        <p style="margin-bottom: 40px;">Test your memory across 5 increasing levels of difficulty!</p>
+        <button id="start-button">START GAME</button>
+    </div>
+
+    <div class="screen" id="game-screen">
+        <h1 id="game-heading">Play with Yasin (Round 1)</h1>
+        
+        <div class="controls">
+            <button id="prev-button" disabled>Previous Round</button>
+            <button id="next-button" disabled>Next Round</button>
+            <button id="reset-button">Restart Game</button>
+        </div>
+
+        <div id="game-grid">
+            </div>
+        
+        <p>Matches Found: <span id="matches-found">0</span></p>
+
+        <div id="game-over" class="game-over-message">
+            <p class="thanks-text">Thanks from Yasin!</p>
+            <button onclick="window.location.reload()" style="margin-top: 30px; animation: pulse 2s infinite;">Play Again</button>
+        </div>
+    </div>
+
+
+    <script>
+        // DOM Elements
+        const mainMenu = document.getElementById('main-menu');
+        const gameScreen = document.getElementById('game-screen');
+        const startButton = document.getElementById('start-button');
+
+        const gameGrid = document.getElementById('game-grid');
+        const matchesDisplay = document.getElementById('matches-found');
+        const heading = document.getElementById('game-heading');
+        const gameOverMessage = document.getElementById('game-over');
+        
+        const nextButton = document.getElementById('next-button');
+        const prevButton = document.getElementById('prev-button');
+        const restartButton = document.getElementById('reset-button');
+
+        // Game State Variables
+        let currentRound = 1;
+        const maxRounds = 5;
+        let cardsArray = []; 
+        let hasFlippedCard = false;
+        let lockBoard = false; 
+        let firstCard, secondCard;
+        let matchesFound = 0;
+        let roundCompleted = false;
+
+        // Symbols (12 unique pairs for 24 cards max)
+        const allCardSymbols = [
+            '⭐', '🍒', '🍋', '🔔', '🍔', '🍕', '🐱', '🐶', 
+            '🚗', '🚲', '⚽', '🏀'
+        ];
+
+        // --- Core Functions ---
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        function getRoundConfig(round) {
+            if (round === 1) return { symbols: allCardSymbols.slice(0, 4), grid: 'repeat(4, 1fr)' };
+            if (round === 2) return { symbols: allCardSymbols.slice(0, 6), grid: 'repeat(4, 1fr)' };
+            if (round === 3) return { symbols: allCardSymbols.slice(0, 8), grid: 'repeat(4, 1fr)' };
+            if (round === 4) return { symbols: allCardSymbols.slice(0, 10), grid: 'repeat(5, 1fr)' };
+            if (round === 5) return { symbols: allCardSymbols.slice(0, 12), grid: 'repeat(6, 1fr)' };
+            return null;
+        }
+
+        // Game Initialization and Board Creation
+        function initializeGame(round = 1, animate = false) {
+            currentRound = Math.min(maxRounds, Math.max(1, round));
+            const config = getRoundConfig(currentRound);
+            if (!config) return;
+
+            gameGrid.style.gridTemplateColumns = config.grid;
+
+            cardsArray = [...config.symbols, ...config.symbols]; 
+            shuffle(cardsArray);
+
+            gameGrid.innerHTML = '';
+            matchesFound = 0;
+            matchesDisplay.textContent = matchesFound;
+            resetBoard();
+            roundCompleted = false;
+            gameOverMessage.classList.remove('active');
+            
+            heading.textContent = `Play with Yasin (Round ${currentRound})`;
+            updateControls();
+
+            cardsArray.forEach((symbol, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.classList.add('card');
+                cardElement.dataset.symbol = symbol; 
+                
+                // IMPORTANT: Ensure the card faces are set up for the flip
+                cardElement.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front">${symbol}</div>
+                        <div class="card-face card-back">?</div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', flipCard);
+                gameGrid.appendChild(cardElement);
+                
+                if (animate) {
+                     cardElement.classList.add('round-transition');
+                     setTimeout(() => {
+                        cardElement.classList.remove('round-transition');
+                     }, 50); 
+                }
+            });
+        }
+
+        // Card Flip Handler
+        function flipCard() {
+            if (lockBoard || roundCompleted) return; 
+            if (this.classList.contains('matched')) return; 
+            if (this === firstCard) return; 
+
+            this.classList.add('flipped');
+
+            if (!hasFlippedCard) {
+                hasFlippedCard = true;
+                firstCard = this;
+            } else {
+                secondCard = this;
+                lockBoard = true; 
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const isMatch = firstCard.dataset.symbol === secondCard.dataset.symbol;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+
+            matchesFound++;
+            matchesDisplay.textContent = matchesFound;
+
+            const currentSymbolsCount = cardsArray.length / 2;
+
+            if (matchesFound === currentSymbolsCount) {
+                roundCompleted = true;
+                updateControls(); 
+                
+                if (currentRound === maxRounds) {
+                    setTimeout(() => {
+                         gameOverMessage.classList.add('active');
+                    }, 1000); 
+                } 
+            }
+
+            resetBoard();
+        }
+
+        function unflipCards() {
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() {
+            [hasFlippedCard, lockBoard] = [false, false];
+            [firstCard, secondCard] = [null, null];
+        }
+
+        // --- Navigation and Control Functions ---
+        function updateControls() {
+            prevButton.disabled = currentRound === 1;
+            nextButton.disabled = !roundCompleted || currentRound === maxRounds;
+            
+            if (currentRound === maxRounds && roundCompleted) {
+                 nextButton.disabled = true;
+            }
+        }
+        
+        function nextRoundHandler() {
+             // Only allow clicking next if the current round is complete
+             if (roundCompleted && currentRound < maxRounds) {
+                 initializeGame(currentRound + 1, true); 
+             }
+        }
+        
+        function prevRoundHandler() {
+             if (currentRound > 1) {
+                 initializeGame(currentRound - 1, true);
+             }
+        }
+        
+        function startGame() {
+            mainMenu.style.display = 'none';
+            gameScreen.style.display = 'block';
+            initializeGame(1, false);
+        }
+
+        function restartGameHandler() {
+            currentRound = 1;
+            initializeGame(1, false);
+        }
+
+        // --- Event Listeners and Startup ---
+        startButton.addEventListener('click', startGame);
+        nextButton.addEventListener('click', nextRoundHandler);
+        prevButton.addEventListener('click', prevRoundHandler);
+        restartButton.addEventListener('click', restartGameHandler);
+        
+        // Hide game screen initially
+        gameScreen.style.display = 'none';
+        // Initialize the first round when the game starts, but not until the user clicks Start Game
+    </script>
+</body>
+</html>
